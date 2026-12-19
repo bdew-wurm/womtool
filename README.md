@@ -82,4 +82,4 @@ See [wom-format.md](wom-format.md) for WOM binary format specification (work in 
 
 ## License
 
-MIT — see [LICENSE.md](LICENSE.md).
+Distributed under the MIT License. See [LICENSE.md](LICENSE.md) for more information.
