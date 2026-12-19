@@ -1,0 +1,19 @@
+[package]
+name = "womtool-cli"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "womtool"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+wom-format = { path = "../wom-format" }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true
