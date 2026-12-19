@@ -107,6 +107,16 @@ Matrix4  bind_offset
 
 Joints form a hierarchy via `parent_name`, which refers to another joint's `name`. A joint whose `parent_name` is empty (or does not match any joint) is treated as a root.
 
+#### Joint matrix semantics
+
+- `bind_matrix` is the joint's world-space bind transform. `bind_offset` is the joint's local transform relative to its parent.
+- For a child joint, `bind_matrix = parent.bind_matrix * bind_offset`. For a root joint, `bind_matrix = bind_offset`.
+- Matrices are row-major; translation is stored in the last column (`m03`, `m13`, `m23`).
+- The game loader resolves `parent_name` against joints already added, so a parent must appear before its children in the joint list.
+- `is_child_of_blend` marks joints affected by the torso blend rotation; children of a blend joint inherit the flag.
+- At load time, a mesh's skinning entry for a joint overwrites that joint's `bind_matrix` and `bind_offset`-derived bind data with the skinning entry's matrices. A joint with no skinning entry does not affect existing skinning.
+- During forward kinematics, a root joint's total transform is its `bind_matrix` (or animation matrix); a child's total transform is `parent_total * animation_matrix` when animated, otherwise `parent_total * bind_offset` when present, otherwise `parent_total`.
+
 ### 3. Skinning data
 
 After the joint list, there is one skinning block per mesh, in mesh order:
