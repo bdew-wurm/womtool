@@ -117,6 +117,29 @@ fn model_roundtrip_via_io() {
 }
 
 #[test]
+fn model_json_roundtrip() {
+    let model = sample_model();
+    let json = serde_json::to_string_pretty(&model).unwrap();
+    let parsed: WomModel = serde_json::from_str(&json).unwrap();
+    assert_eq!(model, parsed);
+    assert_eq!(model.to_bytes().unwrap(), parsed.to_bytes().unwrap());
+}
+
+#[test]
+fn empty_model_json_roundtrip() {
+    let model = WomModel::default();
+    let json = serde_json::to_string_pretty(&model).unwrap();
+    let parsed: WomModel = serde_json::from_str(&json).unwrap();
+    assert_eq!(model, parsed);
+}
+
+#[test]
+fn json_missing_fields_use_defaults() {
+    let parsed: WomModel = serde_json::from_str("{}").unwrap();
+    assert_eq!(parsed, WomModel::default());
+}
+
+#[test]
 fn empty_model_roundtrip() {
     let model = WomModel::default();
     let bytes = model.to_bytes().unwrap();

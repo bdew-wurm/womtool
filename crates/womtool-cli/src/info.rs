@@ -1,9 +1,11 @@
 use std::collections::{HashMap, HashSet};
 
+use anyhow::{Context, Result};
 use wom_format::{Joint, WomModel};
 
-pub fn print_info(path: &std::path::Path) -> Result<(), Box<dyn std::error::Error>> {
-    let data = std::fs::read(path)?;
+pub fn print_info(path: &std::path::Path) -> Result<()> {
+    let data = std::fs::read(path)
+        .with_context(|| format!("failed to read {}", path.display()))?;
     let model = WomModel::read(&data)?;
 
     println!("File: {}", path.display());

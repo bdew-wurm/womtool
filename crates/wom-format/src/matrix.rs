@@ -1,6 +1,6 @@
 /// A 4x4 matrix stored in row-major order, matching the `m00..m33` field
 /// layout of the Java `Matrix4f` used by the reference WOM loader.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Matrix4(pub [f32; 16]);
 
 impl Matrix4 {

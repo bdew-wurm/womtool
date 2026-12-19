@@ -1,24 +1,24 @@
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
+use anyhow::{Context, Result, bail, ensure};
 use wom_format::{Joint, Matrix4, WomModel};
 
-pub fn parse_offset(value: &str) -> Result<[f32; 3], String> {
+use crate::utils::ensure_distinct_paths;
+
+pub fn parse_offset(value: &str) -> Result<[f32; 3]> {
     let parts: Vec<&str> = value.split(',').collect();
-    if parts.len() != 3 {
-        return Err(format!(
-            "expected three comma-separated numbers (x,y,z), got {value:?}"
-        ));
-    }
+    ensure!(
+        parts.len() == 3,
+        "expected three comma-separated numbers (x,y,z), got {value:?}"
+    );
     let mut out = [0.0f32; 3];
     for (slot, part) in out.iter_mut().zip(parts) {
         let parsed: f32 = part
             .trim()
             .parse()
-            .map_err(|_| format!("invalid number {part:?} in offset {value:?}"))?;
-        if !parsed.is_finite() {
-            return Err(format!("offset component {part:?} is not finite"));
-        }
+            .with_context(|| format!("invalid number {part:?} in offset {value:?}"))?;
+        ensure!(parsed.is_finite(), "offset component {part:?} is not finite");
         *slot = parsed;
     }
     Ok(out)
@@ -45,40 +45,23 @@ pub fn default_output_path(input: &Path) -> PathBuf {
     }
 }
 
-fn same_file(input: &Path, output: &Path) -> bool {
-    let input_abs = std::fs::canonicalize(input).unwrap_or_else(|_| input.to_path_buf());
-    let output_abs = if output.exists() {
-        std::fs::canonicalize(output).unwrap_or_else(|_| output.to_path_buf())
-    } else {
-        let parent = output.parent().filter(|p| !p.as_os_str().is_empty());
-        let base = match parent {
-            Some(parent) => std::fs::canonicalize(parent).unwrap_or_else(|_| parent.to_path_buf()),
-            None => std::env::current_dir().unwrap_or_default(),
-        };
-        match output.file_name() {
-            Some(name) => base.join(name),
-            None => base,
-        }
-    };
-    input_abs == output_abs
-}
-
 pub fn add_joint(
     filename: &Path,
     joint_name: &str,
     out: Option<&Path>,
     parent: Option<&str>,
     offset: [f32; 3],
-) -> Result<PathBuf, Box<dyn std::error::Error>> {
+) -> Result<PathBuf> {
     if joint_name.is_empty() {
-        return Err("joint name must not be empty".into());
+        bail!("joint name must not be empty");
     }
 
-    let data = std::fs::read(filename)?;
+    let data = std::fs::read(filename)
+        .with_context(|| format!("failed to read {}", filename.display()))?;
     let mut model = WomModel::read(&data)?;
 
     if model.joints.iter().any(|j| j.name == joint_name) {
-        return Err(format!("joint {joint_name:?} already exists").into());
+        bail!("joint {joint_name:?} already exists");
     }
 
     let parent_joint = match parent {
@@ -87,7 +70,7 @@ pub fn add_joint(
                 .joints
                 .iter()
                 .find(|j| j.name == parent_name)
-                .ok_or_else(|| format!("parent joint {parent_name:?} not found"))?;
+                .with_context(|| format!("parent joint {parent_name:?} not found"))?;
             Some(found.clone())
         }
         None => None,
@@ -116,15 +99,10 @@ pub fn add_joint(
         None => default_output_path(filename),
     };
 
-    if same_file(filename, &output) {
-        return Err(format!(
-            "output path {} is the same as the input file; refusing to overwrite input",
-            output.display()
-        )
-        .into());
-    }
+    ensure_distinct_paths(filename, &output)?;
 
     let bytes = model.to_bytes()?;
-    std::fs::write(&output, bytes)?;
+    std::fs::write(&output, bytes)
+        .with_context(|| format!("failed to write {}", output.display()))?;
     Ok(output)
 }

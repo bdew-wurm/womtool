@@ -1,19 +1,23 @@
 use std::io::{Read, Write};
 
+use serde::{Deserialize, Serialize};
+
 use crate::error::WomError;
 use crate::matrix::Matrix4;
 use crate::reader::Reader;
 use crate::writer::Writer;
 
 /// A complete WOM model: a list of meshes and a skeleton of joints.
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct WomModel {
     pub meshes: Vec<Mesh>,
     pub joints: Vec<Joint>,
 }
 
 /// A single mesh with its geometry, materials and optional skinning data.
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Mesh {
     pub name: String,
     pub has_tangents: bool,
@@ -26,7 +30,8 @@ pub struct Mesh {
 }
 
 /// A vertex with position, normal, texture coordinates and optional attributes.
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Vertex {
     pub position: [f32; 3],
     pub normal: [f32; 3],
@@ -37,7 +42,8 @@ pub struct Vertex {
 }
 
 /// A material referencing a texture, with optional shading properties.
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Material {
     pub texture_name: String,
     pub name: String,
@@ -45,7 +51,8 @@ pub struct Material {
 }
 
 /// Optional material properties. Each field is present only if its flag was set.
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct MaterialProperties {
     pub emissive: Option<[f32; 4]>,
     pub shininess: Option<f32>,
@@ -54,7 +61,8 @@ pub struct MaterialProperties {
 }
 
 /// A skeleton joint with its parent reference and bind matrices.
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Joint {
     pub name: String,
     pub parent_name: String,
@@ -64,13 +72,15 @@ pub struct Joint {
 }
 
 /// Skinning data attached to a mesh.
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct MeshSkinning {
     pub entries: Vec<SkinningEntry>,
 }
 
 /// Skinning data for one joint: bind matrices and per-vertex influences.
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct SkinningEntry {
     pub joint_name: String,
     pub bind_matrix: Matrix4,
@@ -79,7 +89,8 @@ pub struct SkinningEntry {
 }
 
 /// A single vertex influence of a joint.
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Influence {
     pub vertex_id: i32,
     pub weight: f32,

@@ -1,10 +1,13 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 
+use anyhow::Result;
 use clap::{Parser, Subcommand};
 
 mod add_joint;
+mod convert;
 mod info;
+mod utils;
 
 #[derive(Parser)]
 #[command(name = "womtool", version, about = "WOM model file manipulation tool")]
@@ -36,6 +39,26 @@ enum Command {
         #[arg(long, default_value = "0,0,0", value_parser = add_joint::parse_offset)]
         offset: [f32; 3],
     },
+    /// Convert another format to a WOM model file
+    Import {
+        /// Source file to convert from
+        fromfile: PathBuf,
+        /// Destination .wom file
+        tofile: PathBuf,
+        /// Input format (guessed from extension if omitted)
+        #[arg(long, short)]
+        format: Option<String>,
+    },
+    /// Convert a WOM model file to another format
+    Export {
+        /// Source .wom file
+        fromfile: PathBuf,
+        /// Destination file to convert to
+        tofile: PathBuf,
+        /// Output format (guessed from extension if omitted)
+        #[arg(long, short)]
+        format: Option<String>,
+    },
 }
 
 fn main() -> ExitCode {
@@ -43,13 +66,13 @@ fn main() -> ExitCode {
     match run(cli) {
         Ok(()) => ExitCode::SUCCESS,
         Err(err) => {
-            eprintln!("error: {err}");
+            eprintln!("error: {err:#}");
             ExitCode::FAILURE
         }
     }
 }
 
-fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
+fn run(cli: Cli) -> Result<()> {
     match cli.command {
         Command::Info { filename } => {
             info::print_info(&filename)
@@ -68,6 +91,24 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
                 parent.as_deref(),
                 offset,
             )?;
+            println!("Wrote {}", output.display());
+            Ok(())
+        }
+        Command::Import {
+            fromfile,
+            tofile,
+            format,
+        } => {
+            let output = convert::import(&fromfile, &tofile, format.as_deref())?;
+            println!("Wrote {}", output.display());
+            Ok(())
+        }
+        Command::Export {
+            fromfile,
+            tofile,
+            format,
+        } => {
+            let output = convert::export(&fromfile, &tofile, format.as_deref())?;
             println!("Wrote {}", output.display());
             Ok(())
         }
